@@ -1,16 +1,16 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900 leading-tight">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 leading-tight">
                     Riwayat Transaksi Order
                 </h1>
-                <p class="text-xs text-gray-500 mt-0.5">
+                <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">
                     Daftar seluruh transaksi yang berhasil diproses oleh kasir
                 </p>
             </div>
             <div>
-                <a href="{{ route('kasir.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-xs transition">
+                <a href="{{ route('kasir.index') }}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-xs transition active:scale-95">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     <span>Order Baru</span>
                 </a>
@@ -18,9 +18,48 @@
         </div>
     </x-slot>
 
-    <!-- F6.1: Orders Table with Pagination -->
+    <!-- F6.1: Orders Listing (Responsive Mobile Cards vs Tablet/Desktop Table) -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- MOBILE VIEW: Cards List (sm:hidden) -->
+        <div class="sm:hidden divide-y divide-gray-100">
+            @forelse ($orders as $order)
+                <div class="p-4 flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded text-gray-800 font-bold">
+                            {{ $order->order_code }}
+                        </span>
+                        <span class="text-[11px] text-gray-400">
+                            {{ $order->created_at->format('d/m/Y H:i') }}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-gray-600">
+                        <span>Kasir: <strong class="text-gray-800">{{ $order->user->name ?? 'Kasir' }}</strong></span>
+                        <span class="text-gray-500">{{ $order->items->sum('quantity') }} item</span>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-50 flex items-center justify-between">
+                        <div>
+                            <div class="text-[10px] text-gray-400 uppercase">Total Tagihan</div>
+                            <div class="text-base font-black text-emerald-700">Rp {{ number_format($order->total, 0, ',', '.') }}</div>
+                            <div class="text-[10px] text-gray-400">Bayar: Rp {{ number_format($order->paid, 0, ',', '.') }}</div>
+                        </div>
+
+                        <a href="{{ route('orders.show', $order) }}" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition active:scale-95 border border-emerald-200">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            <span>Lihat Struk</span>
+                        </a>
+                    </div>
+                </div>
+            @empty
+                <div class="p-8 text-center text-xs text-gray-400">
+                    Belum ada riwayat transaksi order.
+                </div>
+            @endforelse
+        </div>
+
+        <!-- TABLET & DESKTOP VIEW: Full Data Table (hidden sm:block) -->
+        <div class="hidden sm:block overflow-x-auto">
             <table class="w-full text-left text-sm text-gray-600">
                 <thead class="bg-gray-50 text-xs uppercase font-semibold text-gray-500 border-b border-gray-100">
                     <tr>
@@ -80,7 +119,7 @@
         </div>
 
         @if ($orders->hasPages())
-            <div class="px-5 py-3 border-t border-gray-100">
+            <div class="px-4 sm:px-5 py-3 border-t border-gray-100">
                 {{ $orders->links() }}
             </div>
         @endif
