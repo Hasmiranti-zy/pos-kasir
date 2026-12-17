@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  simplypos:
+    image: simplypos:test
+    ports:
+      - "8088:80"
+    environment:
+      - PHP_CLI_SERVER_WORKERS=8
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - APP_URL=http://100.66.42.95:8088
+      - DB_CONNECTION=sqlite
+      - DB_DATABASE=/var/www/html/shared-db/database.sqlite
+      - SESSION_DRIVER=file
+      - SESSION_SECURE_COOKIE=false
+      - SESSION_COOKIE=warung-pos-session
+      - CACHE_STORE=file
+    secrets:
+      - app_key
+    volumes:
+      - /home/ninis/simplyPOS/shared-db:/var/www/html/shared-db
+      - /home/ninis/simplyPOS/shared-storage:/var/www/html/storage
+    command: >
+      sh -c "export APP_KEY=\"$$(cat /run/secrets/app_key)\" &&
+             sed -i \"s|^APP_KEY=.*|APP_KEY=$$APP_KEY|\" .env &&
+             php artisan config:clear &&
+             php artisan cache:clear &&
+             php artisan migrate --force &&
+             php artisan serve --host=0.0.0.0 --port=80 --no-reload"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    networks:
+      - pos-network
+
+secrets:
+  app_key:
+    external: true
+
+networks:
+  pos-network:
+    external: true
